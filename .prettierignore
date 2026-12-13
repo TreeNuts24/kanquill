@@ -1,0 +1,11 @@
+node_modules
+dist
+.output
+.nitro
+.vercel
+test-results
+playwright-report
+screenshots
+artifacts
+src/routeTree.gen.ts
+package-lock.json

@@ -1,0 +1,415 @@
+import { addDays, formatISODate } from "./dates";
+import {
+  DEFAULT_WIP,
+  SCHEMA_VERSION,
+  type Activity,
+  type BoardData,
+  type Comment,
+  type Status,
+  type Subtask,
+  type Task,
+} from "./types";
+
+function stamp(now: Date, hoursAgo: number): string {
+  return new Date(now.getTime() - hoursAgo * 3_600_000).toISOString();
+}
+
+function subtasks(id: string, items: Array<[string, boolean]>): Subtask[] {
+  return items.map(([title, done], index) => ({
+    id: `${id}-st-${index + 1}`,
+    title,
+    done,
+  }));
+}
+
+function activity(id: string, at: string, message: string): Activity[] {
+  return [{ id: `${id}-a1`, at, message }];
+}
+
+export function createSeed(now: Date): BoardData {
+  const today = formatISODate(now);
+  const created = stamp(now, 72);
+
+  const comment = (id: string, body: string, hoursAgo: number): Comment => ({
+    id: `${id}-c1`,
+    body,
+    createdAt: stamp(now, hoursAgo),
+  });
+
+  const tasks: Task[] = [
+    {
+      id: "OPS-101",
+      title:
+        "Rewrite the onboarding checklist so new coordinators stop losing the first-week handoff between recruiting, IT access, and the hiring-manager desk before day one slips",
+      description: [
+        "## Why this exists",
+        "",
+        "Fictional Harbor Desk keeps dropping the *first-week* handoff. New coordinators never see the same checklist twice.",
+        "",
+        "- Collect the current steps",
+        "- Mark the ones that still matter",
+        "- Publish a single source",
+        "",
+        "Track the draft in `checklist.md` and link the fake status page: [Harbor status](https://example.com/harbor-status).",
+      ].join("\n"),
+      status: "backlog",
+      priority: "urgent",
+      assignee: "Jordan Patel",
+      tags: ["Frontend", "Ops"],
+      dueDate: addDays(today, 10),
+      effort: 5,
+      subtasks: subtasks("OPS-101", [
+        ["Collect current steps", true],
+        ["Cut the stale ones", false],
+        ["Publish the single checklist", false],
+      ]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-101", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 5),
+    },
+    {
+      id: "OPS-102",
+      title: "Fix duplicate invite emails from the fictional desk queue",
+      description:
+        "Coordinators are getting **two** invite emails for the same fictional intake. Expected one message per guest.",
+      status: "in_progress",
+      priority: "high",
+      assignee: "Elena Morales",
+      tags: ["Bug"],
+      dueDate: addDays(today, -2),
+      effort: 3,
+      subtasks: subtasks("OPS-102", [
+        ["Reproduce", true],
+        ["Find cause", false],
+        ["Verify", false],
+      ]),
+      blockedBy: [],
+      comments: [
+        comment(
+          "OPS-102",
+          "Fictional note: the second email fires when the intake form is saved twice within a minute. Holding the fix until the export chain is quiet.",
+          8,
+        ),
+      ],
+      activity: [
+        { id: "OPS-102-a1", at: created, message: "Created task" },
+        { id: "OPS-102-a2", at: stamp(now, 20), message: "Moved from Backlog to In Progress" },
+        { id: "OPS-102-a3", at: stamp(now, 8), message: "Comment added" },
+      ],
+      createdAt: created,
+      updatedAt: stamp(now, 8),
+    },
+    {
+      id: "OPS-103",
+      title: "Restore the nightly warehouse export",
+      description: [
+        "## Impact",
+        "",
+        "The fictional nightly export has been empty since Tuesday. Downstream capacity notes are stale.",
+        "",
+        "1. Confirm the job started",
+        "2. Compare row counts",
+      ].join("\n"),
+      status: "in_progress",
+      priority: "urgent",
+      assignee: "Samir Chen",
+      tags: ["Infra"],
+      dueDate: today,
+      effort: 8,
+      subtasks: subtasks("OPS-103", [
+        ["Acknowledge", true],
+        ["Mitigate", true],
+        ["Confirm recovery", false],
+        ["Write follow-up", false],
+      ]),
+      blockedBy: ["OPS-102"],
+      comments: [],
+      activity: [
+        { id: "OPS-103-a1", at: created, message: "Created task" },
+        { id: "OPS-103-a2", at: stamp(now, 12), message: "Updated dependencies" },
+      ],
+      createdAt: created,
+      updatedAt: stamp(now, 4),
+    },
+    {
+      id: "OPS-104",
+      title: "Confirm export recovery with the fictional stakeholders",
+      description:
+        "Share a short recovery note once OPS-103 is actually done. Do not announce early.",
+      status: "in_review",
+      priority: "high",
+      assignee: "Devon Brooks",
+      tags: ["Ops"],
+      dueDate: addDays(today, 1),
+      effort: 2,
+      subtasks: subtasks("OPS-104", [
+        ["Draft the note", true],
+        ["Send after recovery", false],
+      ]),
+      blockedBy: ["OPS-103"],
+      comments: [],
+      activity: activity("OPS-104", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 6),
+    },
+    {
+      id: "OPS-105",
+      title: "Publish the fictional runbook for weekend desk coverage",
+      description: "Coverage notes for a made-up weekend rota. *Not* a real on-call schedule.",
+      status: "done",
+      priority: "medium",
+      assignee: "Jordan Patel",
+      tags: ["Docs"],
+      dueDate: addDays(today, -5),
+      effort: 3,
+      subtasks: subtasks("OPS-105", [
+        ["Draft", true],
+        ["Review", true],
+        ["Publish", true],
+      ]),
+      blockedBy: [],
+      comments: [
+        comment("OPS-105", "Posted to the fictional desk wiki. No real customer data.", 30),
+      ],
+      activity: [
+        { id: "OPS-105-a1", at: created, message: "Created task" },
+        { id: "OPS-105-a2", at: stamp(now, 30), message: "Moved from In Review to Done" },
+      ],
+      createdAt: created,
+      updatedAt: stamp(now, 30),
+    },
+    {
+      id: "OPS-106",
+      title: "Tidy empty-state copy on the public status page",
+      description:
+        "The empty state currently says nothing. Give it one calm sentence and a next step.",
+      status: "backlog",
+      priority: "low",
+      assignee: null,
+      tags: ["Frontend"],
+      dueDate: null,
+      effort: null,
+      subtasks: [],
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-106", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 40),
+    },
+    {
+      id: "OPS-107",
+      title: "Localiser le guide d’accueil pour Zoë Müller et José",
+      description:
+        "Fictional localization pass. Keep the accented names intact in search, titles, and the assignee directory.",
+      status: "backlog",
+      priority: "medium",
+      assignee: "Elena Morales",
+      tags: ["Docs"],
+      dueDate: addDays(today, 6),
+      effort: 5,
+      subtasks: subtasks("OPS-107", [
+        ["Collect strings", true],
+        ["Review with Zoë", false],
+        ["Publish", false],
+      ]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-107", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 15),
+    },
+    {
+      id: "OPS-108",
+      title: "Review queue badge contrast",
+      description:
+        "Check urgent, overdue, and blocked badges in both themes. Words stay visible without color.",
+      status: "in_review",
+      priority: "medium",
+      assignee: "Samir Chen",
+      tags: ["Frontend"],
+      dueDate: addDays(today, 2),
+      effort: 1,
+      subtasks: subtasks("OPS-108", [
+        ["Light theme", true],
+        ["Dark theme", true],
+        ["Write the note", false],
+      ]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-108", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 3),
+    },
+    {
+      id: "OPS-109",
+      title: "Retire the unused staging webhook",
+      description:
+        "The fictional staging webhook has not fired in a quarter. Remove it from the sample config.",
+      status: "done",
+      priority: "low",
+      assignee: "Devon Brooks",
+      tags: ["Infra"],
+      dueDate: addDays(today, -1),
+      effort: 2,
+      subtasks: subtasks("OPS-109", [
+        ["Confirm unused", true],
+        ["Remove the sample entry", true],
+      ]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-109", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 26),
+    },
+    {
+      id: "OPS-110",
+      title: "Investigate the flaky reminder for overdue fictional invoices",
+      description:
+        "Reminders sometimes skip invoices that became overdue over a weekend. Sample data only.",
+      status: "backlog",
+      priority: "high",
+      assignee: "Jordan Patel",
+      tags: ["Bug"],
+      dueDate: addDays(today, 1),
+      effort: 3,
+      subtasks: subtasks("OPS-110", [
+        ["Capture a failing example", false],
+        ["Compare weekend boundaries", false],
+      ]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-110", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 9),
+    },
+    {
+      id: "OPS-111",
+      title: "Close the Friday incident bridge",
+      description:
+        "The fictional bridge is over. Write the short close note and archive the thread.",
+      status: "done",
+      priority: "urgent",
+      assignee: "Elena Morales",
+      tags: ["Ops"],
+      dueDate: today,
+      effort: 1,
+      subtasks: subtasks("OPS-111", [
+        ["Close the bridge", true],
+        ["Archive the thread", true],
+      ]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-111", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 2),
+    },
+    {
+      id: "OPS-112",
+      title: "Ship the compact card density toggle",
+      description:
+        "Coordinators asked to hide chips on busy days without losing them in the detail drawer.",
+      status: "in_progress",
+      priority: "medium",
+      assignee: "Devon Brooks",
+      tags: ["Frontend"],
+      dueDate: null,
+      effort: 8,
+      subtasks: subtasks("OPS-112", [
+        ["Density control", true],
+        ["Field toggles", false],
+        ["Persist the choice", false],
+        ["Check the drawer still edits hidden fields", false],
+      ]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-112", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 7),
+    },
+    {
+      id: "OPS-113",
+      title: "Document the CSV formula-injection guard",
+      description:
+        "Explain why exported cells that start with `=`, `+`, `-`, or `@` get a leading quote. Fictional ops notes only.",
+      status: "backlog",
+      priority: "low",
+      assignee: "Samir Chen",
+      tags: ["Docs"],
+      dueDate: addDays(today, 20),
+      effort: 1,
+      subtasks: subtasks("OPS-113", [["Write the paragraph", false]]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-113", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 18),
+    },
+    {
+      id: "OPS-114",
+      title: "Spot-check accented names in assignee search",
+      description: "Search should find José, Zoë, and Müller without punycode surprises.",
+      status: "in_review",
+      priority: "low",
+      assignee: null,
+      tags: ["Bug"],
+      dueDate: addDays(today, -3),
+      effort: null,
+      subtasks: subtasks("OPS-114", [
+        ["Try José", false],
+        ["Try Zoë Müller", false],
+      ]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-114", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 11),
+    },
+    {
+      id: "OPS-115",
+      title: "Archive last quarter's fictional capacity notes",
+      description: [
+        "## Scope",
+        "",
+        "Move last quarter's **sample** capacity notes into the archive folder.",
+        "",
+        "Rollback is just moving the folder back. Questions go to [the fictional desk](mailto:desk@example.com).",
+      ].join("\n"),
+      status: "done",
+      priority: "medium",
+      assignee: "Samir Chen",
+      tags: ["Infra"],
+      dueDate: null,
+      effort: 2,
+      subtasks: subtasks("OPS-115", [
+        ["Move the notes", true],
+        ["Confirm the index", true],
+      ]),
+      blockedBy: [],
+      comments: [],
+      activity: activity("OPS-115", created, "Created task"),
+      createdAt: created,
+      updatedAt: stamp(now, 22),
+    },
+  ];
+
+  const columnOrder: Record<Status, string[]> = {
+    backlog: [],
+    in_progress: [],
+    in_review: [],
+    done: [],
+  };
+  for (const task of tasks) columnOrder[task.status].push(task.id);
+
+  return {
+    version: SCHEMA_VERSION,
+    nextSeq: 116,
+    tasks,
+    columnOrder,
+    wipLimits: { ...DEFAULT_WIP },
+    collapsedColumns: [],
+    swimlane: "none",
+    collapsedLanes: [],
+  };
+}
