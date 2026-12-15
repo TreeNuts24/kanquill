@@ -4,7 +4,6 @@ Every task in its place. Every detail within reach.
 
 **Portfolio concept.** Kanquill is a personal portfolio build with fictional sample data. It is not client work, agency work, or a production operations tool. Tasks, comments, and preferences are saved only in your browser (`localStorage`). There is no account, no server database, and no analytics.
 
-Source: [github.com/TreeNuts24/ops-board-app](https://github.com/TreeNuts24/ops-board-app)
 Resume: [zighresume.com](https://zighresume.com)
 
 ## Features

@@ -23,6 +23,7 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
+      { rel: "canonical", href: "https://kanquill.zighresume.com/" },
     ],
   }),
   component: () => (
